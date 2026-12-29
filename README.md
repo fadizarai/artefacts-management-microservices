@@ -17,6 +17,30 @@ Navigateur -> frontend (nginx :3000) -> gateway (:8080) -> services (REST, trouv
 - **gRPC** : review, client et deliverable appellent artifact-service (`contracts/src/main/proto/artifact.proto`).
 - **Kafka** : `artifact-submitted` (artifact -> review), `review-decided` (review -> artifact), `client-requests` (client -> artifact).
 
+### Diagramme des communications
+```mermaid
+flowchart LR
+    Nav["Navigateur"] -->|"HTTP :3000"| Nginx["Frontend (Nginx :3000)"]
+    Nginx -->|"REST /api/** :8080"| GW["gateway-service (:8080)"]
+    GW -.->|"Découverte"| Eureka["discovery-service (Eureka :8761)"]
+
+    GW -->|"REST"| Art["artifact-service (:8081 / gRPC :9091)"]
+    GW -->|"REST"| Rev["review-service (:8082)"]
+    GW -->|"REST"| Cli["client-service (:8083)"]
+    GW -->|"REST"| Del["deliverable-service (:8084)"]
+
+    Rev -->|"gRPC: StartReview"| Art
+    Cli -->|"gRPC: GetArtifact"| Art
+    Del -->|"gRPC: GetArtifact"| Art
+
+    Art -->|"Kafka: artifact-submitted"| K["Apache Kafka (:9092)"]
+    K -->|"artifact-submitted"| Rev
+    Rev -->|"Kafka: review-decided"| K
+    K -->|"review-decided"| Art
+    Cli -->|"Kafka: client-requests"| K
+    K -->|"client-requests"| Art
+```
+
 ## Lancer avec Docker
 Prerequis : Docker Desktop demarre.
 
