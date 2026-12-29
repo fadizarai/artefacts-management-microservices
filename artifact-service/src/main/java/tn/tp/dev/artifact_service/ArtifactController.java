@@ -52,7 +52,7 @@ public class ArtifactController {
     public Artifact revise(@PathVariable String id, @RequestBody Revise r) {
         if (blank(r.content()))
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Contenu obligatoire");
-        Artifact a = store.move(id, State.BROUILLON, State.BROUILLON, State.REJETE);
+        Artifact a = store.move(id, State.BROUILLON, State.BROUILLON, State.REJETE, State.SOUMIS, State.EN_REVISION, State.APPROUVE);
         String creator = blank(r.creator()) ? a.owner : r.creator();
         a.versions.add(new Artifact.Version(a.versions.size() + 1, r.content(), creator));
         return a;

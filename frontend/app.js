@@ -60,15 +60,15 @@ function card(a,version,state,extra,acts){
 }
 const grid=(cards,empty)=>cards.length?`<div class="grid">${cards.join('')}</div>`:`<p class="empty">${empty}</p>`;
 
-function ownerCard(a,reviews,comments){
+function ownerCard(a,reviews,comments,isDelivered){
   const p='artifacts/'+a.id;
   const feedbacks=[],acts=[];
   for(const r of reviews.filter(r=>r.artifactId===a.id)){
     r.feedbacks.forEach((f,i)=>feedbacks.push(`${esc(f.message)} ${f.treated?'<em>(traité)</em>':post('Marquer traité',`reviews/${r.id}/feedbacks/${i}/treat`,{},null,'link')}`));
   }
   if(a.state==='BROUILLON') acts.push(post('Soumettre',p+'/submit',{},null,'primary'));
-  if(['BROUILLON','REJETE'].includes(a.state)) acts.push(button('Réviser',()=>run(async()=>{
-    const v=await ask('Réviser',[['content','Nouveau contenu'],['creator','Créateur de cette version']]);
+  if(!isDelivered && a.state!=='ARCHIVE') acts.push(button('Modifier',()=>run(async()=>{
+    const v=await ask('Modifier',[['content','Nouveau contenu'],['creator','Créateur de cette version']]);
     if(v) await api(p,'PUT',v);
   })));
   if(['APPROUVE','REJETE'].includes(a.state)) acts.push(post('Archiver',p+'/archive'));
@@ -103,7 +103,7 @@ async function render(){
   $('flow').innerHTML=FLOW.map(s=>`<button class="${s} ${filter===s?'on':''}" data-state="${s}" aria-pressed="${filter===s}"><b>${found.filter(a=>a.state===s).length}</b>${STATES[s]}</button>`).join('');
   let html='';
   if(role==='owner'){
-    html=grid(arts.map((a,i)=>ownerCard(a,reviews,comments[i])),'Aucun artefact ici. Créez-en un avec « Nouvel artefact ».');
+    html=grid(arts.map((a,i)=>ownerCard(a,reviews,comments[i],delivered.some(d=>d.artifactIds.includes(a.id)))),'Aucun artefact ici. Créez-en un avec « Nouvel artefact ».');
     html+='<h2>Livrables</h2>'+grid(delivered.map(d=>`<article><h3>${esc(d.name)}</h3><ul>${d.artifactIds.map(i=>`<li>${esc(all.find(a=>a.id===i)?.name)}</li>`).join('')}</ul></article>`),'Cochez des artefacts approuvés puis créez un livrable.');
   }else if(role==='client'){
     html=grid(arts.map((a,i)=>clientCard(a,comments[i])),'Aucun artefact à consulter.');
