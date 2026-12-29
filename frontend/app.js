@@ -60,7 +60,7 @@ function card(a,version,state,extra,acts){
 }
 const grid=(cards,empty)=>cards.length?`<div class="grid">${cards.join('')}</div>`:`<p class="empty">${empty}</p>`;
 
-function ownerCard(a,reviews){
+function ownerCard(a,reviews,comments){
   const p='artifacts/'+a.id;
   const feedbacks=[],acts=[];
   for(const r of reviews.filter(r=>r.artifactId===a.id)){
@@ -73,7 +73,7 @@ function ownerCard(a,reviews){
   })));
   if(['APPROUVE','REJETE'].includes(a.state)) acts.push(post('Archiver',p+'/archive'));
   if(a.state==='APPROUVE') acts.push(`<label class="check"><input type="checkbox" data-pick="${a.id}" ${picked.has(a.id)?'checked':''}> Pour le livrable</label>`);
-  return card(a,a.versions.length,a.state,list('Feedbacks du Reviewer',feedbacks)+list('Demandes du Client',a.requests.map(esc)),acts.join(''));
+  return card(a,a.versions.length,a.state,list('Feedbacks du Reviewer',feedbacks)+list('Demandes du Client',a.requests.map(esc))+list('Commentaires du Client',comments.map(esc)),acts.join(''));
 }
 function clientCard(a,comments){
   const p=`client/artifacts/${a.id}/`,msg=[['message','Votre message']];
@@ -97,13 +97,13 @@ async function render(){
   const q=$('q').value.toLowerCase();
   const found=all.filter(a=>a.name.toLowerCase().includes(q));
   const arts=found.filter(a=>!filter||a.state===filter);
-  const comments=role==='client'?await Promise.all(arts.map(a=>api(`client/artifacts/${a.id}/comments`))):[];
+  const comments=['client','owner'].includes(role)?await Promise.all(arts.map(a=>api(`client/artifacts/${a.id}/comments`))):[];
   const delivered=role==='owner'?await api('deliverables'):[];
   actions=[];
   $('flow').innerHTML=FLOW.map(s=>`<button class="${s} ${filter===s?'on':''}" data-state="${s}" aria-pressed="${filter===s}"><b>${found.filter(a=>a.state===s).length}</b>${STATES[s]}</button>`).join('');
   let html='';
   if(role==='owner'){
-    html=grid(arts.map(a=>ownerCard(a,reviews)),'Aucun artefact ici. Créez-en un avec « Nouvel artefact ».');
+    html=grid(arts.map((a,i)=>ownerCard(a,reviews,comments[i])),'Aucun artefact ici. Créez-en un avec « Nouvel artefact ».');
     html+='<h2>Livrables</h2>'+grid(delivered.map(d=>`<article><h3>${esc(d.name)}</h3><ul>${d.artifactIds.map(i=>`<li>${esc(all.find(a=>a.id===i)?.name)}</li>`).join('')}</ul></article>`),'Cochez des artefacts approuvés puis créez un livrable.');
   }else if(role==='client'){
     html=grid(arts.map((a,i)=>clientCard(a,comments[i])),'Aucun artefact à consulter.');
