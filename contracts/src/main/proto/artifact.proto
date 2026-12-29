@@ -1,0 +1,17 @@
+syntax = "proto3";
+option java_multiple_files = true;
+option java_package = "tn.tp.dev.contracts.grpc";
+
+service ArtifactQuery {
+  rpc GetArtifact (ArtifactId) returns (ArtifactReply);
+  rpc StartReview (ArtifactId) returns (ArtifactReply);
+}
+message ArtifactId { string id = 1; }
+message VersionInfo { int32 number = 1; string content = 2; string creator = 3; }
+message ArtifactReply {
+  string id = 1;
+  string name = 2;
+  string type = 3;
+  string state = 4;
+  repeated VersionInfo versions = 5;
+}
