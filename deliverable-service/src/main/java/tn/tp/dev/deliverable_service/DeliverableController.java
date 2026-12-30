@@ -2,45 +2,40 @@ package tn.tp.dev.deliverable_service;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
-import net.devh.boot.grpc.client.inject.GrpcClient;
-import tn.tp.dev.contracts.grpc.*;
-import java.util.*;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.List;
 
+/**
+ * Controleur REST de deliverable-service (/deliverables).
+ * Delegue toute la logique metier a DeliverableService.
+ */
 @RestController
 @RequestMapping("/deliverables")
 public class DeliverableController {
+    // DTO pour creer un livrable avec un nom et une liste d'IDs d'artefacts
     public record Create(String name, List<String> artifactIds) {}
-    public record Deliverable(String id, String name, List<String> artifactIds) {}
 
-    private final Map<String, Deliverable> data = new ConcurrentHashMap<>();
+    private final DeliverableService service;
 
-    @GrpcClient("artifact")
-    private ArtifactQueryGrpc.ArtifactQueryBlockingStub artifacts;
+    public DeliverableController(DeliverableService service) {
+        this.service = service;
+    }
 
+    // POST /deliverables -> Cree un livrable (retourne 201 Created)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Deliverable create(@RequestBody Create r) {
-        if (r.name() == null || r.name().isBlank() || r.artifactIds() == null || r.artifactIds().isEmpty())
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nom et au moins un artefact obligatoires");
-        for (String artifactId : r.artifactIds()) {
-            ArtifactReply a = artifacts.getArtifact(ArtifactId.newBuilder().setId(artifactId).build());
-            if (!a.getState().equals("APPROUVE"))
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Artefact non approuve : " + a.getName());
-        }
-        Deliverable d = new Deliverable(UUID.randomUUID().toString(), r.name(), r.artifactIds());
-        data.put(d.id(), d);
-        return d;
+        return service.create(r);
     }
 
+    // GET /deliverables -> Liste tous les livrables
     @GetMapping
-    public Collection<Deliverable> all() { return data.values(); }
+    public List<Deliverable> all() {
+        return service.all();
+    }
 
+    // GET /deliverables/{id} -> Recupere un livrable par son ID
     @GetMapping("/{id}")
     public Deliverable one(@PathVariable String id) {
-        Deliverable d = data.get(id);
-        if (d == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Livrable introuvable");
-        return d;
+        return service.one(id);
     }
 }

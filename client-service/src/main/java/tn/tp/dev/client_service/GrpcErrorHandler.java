@@ -4,6 +4,10 @@ import io.grpc.StatusRuntimeException;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
 
+/**
+ * Gestionnaire global d'erreurs gRPC pour client-service.
+ * Convertit les erreurs gRPC provenant de artifact-service en codes HTTP (404, 409, 503).
+ */
 @RestControllerAdvice
 public class GrpcErrorHandler {
     @ExceptionHandler(StatusRuntimeException.class)

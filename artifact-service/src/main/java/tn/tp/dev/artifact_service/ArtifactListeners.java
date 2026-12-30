@@ -4,20 +4,27 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Component;
 import tn.tp.dev.contracts.*;
 
+/**
+ * Consommateur Kafka de artifact-service.
+ * Ecoute les evenements provenant de review-service et client-service.
+ */
 @Component
 public class ArtifactListeners {
-    private final ArtifactStore store;
+    private final ArtifactService service;
 
-    public ArtifactListeners(ArtifactStore store) { this.store = store; }
-
-    @KafkaListener(topics = Topics.DECIDED)
-    public void onDecision(ReviewDecided e) {
-        State target = e.approved() ? State.APPROUVE : State.REJETE;
-        store.move(e.artifactId(), target, State.EN_REVISION);
+    public ArtifactListeners(ArtifactService service) {
+        this.service = service;
     }
 
+    /** Recoit la decision du reviewer ("review-decided") et met a jour l'etat de l'artefact. */
+    @KafkaListener(topics = Topics.DECIDED)
+    public void onDecision(ReviewDecided e) {
+        service.applyDecision(e);
+    }
+
+    /** Recoit une demande du client ("client-requests") et l'ajoute a la liste des demandes. */
     @KafkaListener(topics = Topics.CLIENT_REQUESTS)
     public void onClientRequest(ClientRequest e) {
-        store.get(e.artifactId()).requests.add(e.kind() + " : " + e.message());
+        service.addClientRequest(e);
     }
 }

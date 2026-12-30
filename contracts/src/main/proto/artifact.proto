@@ -1,17 +1,33 @@
+// Syntaxe Protobuf v3 utilisee pour generer les classes Java et le stub gRPC
 syntax = "proto3";
+// Genere un fichier Java separe pour chaque message/service au lieu d'un seul gros fichier
 option java_multiple_files = true;
+// Package Java dans lequel les classes generees seront placees
 option java_package = "tn.tp.dev.contracts.grpc";
 
+// Service gRPC expose par artifact-service et appele par review, client et deliverable
 service ArtifactQuery {
+  // Recupere les informations completes d'un artefact (utilise par client et deliverable)
   rpc GetArtifact (ArtifactId) returns (ArtifactReply);
+  // Passe un artefact de SOUMIS a EN_REVISION (utilise par review-service au demarrage d'une revue)
   rpc StartReview (ArtifactId) returns (ArtifactReply);
 }
+
+// Requete contenant uniquement l'identifiant de l'artefact
 message ArtifactId { string id = 1; }
-message VersionInfo { int32 number = 1; string content = 2; string creator = 3; }
+
+// Representation d'une version d'artefact dans la reponse gRPC
+message VersionInfo {
+  int32 number = 1;   // Numero de version (1, 2, ...)
+  string content = 2; // Contenu textuel de cette version
+  string creator = 3; // Auteur de cette version
+}
+
+// Reponse gRPC contenant les donnees principales d'un artefact
 message ArtifactReply {
-  string id = 1;
-  string name = 2;
-  string type = 3;
-  string state = 4;
-  repeated VersionInfo versions = 5;
+  string id = 1;                     // Identifiant unique
+  string name = 2;                   // Nom de l'artefact
+  string type = 3;                   // Type (document, diagramme, prototype, composant)
+  string state = 4;                  // Etat actuel (BROUILLON, SOUMIS, EN_REVISION, etc.)
+  repeated VersionInfo versions = 5; // Liste de toutes les versions de l'artefact
 }
